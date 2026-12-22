@@ -1,8 +1,9 @@
 /* Çevrimdışı çalışma. Dosyalardan birini değiştirince sürümü artır. */
-const CACHE = 'mayin-7';
+const CACHE = 'mayin-8';
 const FILES = ['./', 'index.html', 'engine.js', 'app.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'mayin-kolay.webp', 'mayin-orta.webp', 'mayin-zor.webp', 'mayin-uzman.webp', 'mayin-okyanus.webp',
-  'kare-kolay.webp', 'kare-orta.webp', 'kare-zor.webp', 'kare-uzman.webp', 'kare-okyanus.webp'];
+  'kare-kolay.webp', 'kare-orta.webp', 'kare-zor.webp', 'kare-uzman.webp', 'kare-okyanus.webp',
+  'zemin-kolay.webp', 'zemin-orta.webp', 'zemin-zor.webp', 'zemin-uzman.webp', 'zemin-okyanus.webp', 'isik.webp'];
 const FONT = 'https://fonts.googleapis.com/css2?family=Sofia+Sans+Semi+Condensed:ital,wght@0,400..900;1,400..900&display=swap';
 
 async function saveFonts(cache) {

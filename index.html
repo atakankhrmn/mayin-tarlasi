@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Mayın Tarlası</title>
-<meta name="claude:search" content="Reklamsız mayın tarlası (Minesweeper) oyunu. Kolaydan 30 × 56 karelik Okyanus haritasına kadar beş boy ve özel boy; Klasik, ara süreli Hız turu ve Üç can modları var. Deniz haritası görünümünde, telefonda dokunarak, sürükleyerek ve iki parmakla yakınlaştırarak oynanır.">
+<meta name="claude:search" content="Reklamsız mayın tarlası (Minesweeper) oyunu. Kolaydan 30 × 56 karelik Okyanus haritasına kadar beş boy ve özel boy; Klasik, ara süreli Hız turu ve Üç can modları var. Her zorluğun gerçekçi 3B deniz mayını ve aynı malzemeden (pirinç, çelik, pas, taş) tahtası var; koyu görünümlüdür. Telefonda dokunarak, sürükleyerek ve iki parmakla yakınlaştırarak oynanır.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#12475c">
+<meta name="theme-color" content="#0d1922">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,23 +15,19 @@
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Semi+Condensed:ital,wght@0,400..900;1,400..900&display=swap">
 <style>
-:root{color-scheme:light dark;
-  --deep:light-dark(#12475c,#071a23);
-  --sea:light-dark(#2a87aa,#134a60);
-  --shoal:light-dark(#a9d9e6,#1f6f8b);
-  --land:light-dark(#f3da92,#2d2a1c);
-  --land2:light-dark(#e6c871,#403b26);
-  --ink:light-dark(#14323d,#f4ecd2);
-  --soft:light-dark(#4f5a49,#c3b992);
-  --w1:light-dark(#4fadcb,#1f6f8b);--w2:light-dark(#2f8fb2,#17586f);--w3:light-dark(#1f7393,#104355);
-  --mag:light-dark(#b01e68,#d83c8b);
-  --card:light-dark(#fffaf0,#1c1b13);
+:root{color-scheme:dark;
+  /* Renkler seçilen mayının malzemesinden gelir (data-face); burada Orta */
+  --deep:#0d1922;--water:#2f6480;--card:#3d5364;--mag:#c04e18;--flag:#ff8a3c;--glow:255,150,70;--line:#7f99a8;
+  --ink:#f1f5f6;--soft:#c3ced2;--land2:#ffffff1c;--panel:color-mix(in srgb,var(--card) 45%,var(--deep));
   /* Alttaki güvenli boşluk; --gap, iPhone'un pencereyi ekrandan kısa verdiği miktar (app.js ölçer) */
   --gap:0px;--sb:max(0px,calc(env(safe-area-inset-bottom) - var(--gap)))}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-face=kolay]{--deep:#15201c;--water:#3d6f5c;--card:#5c4a24;--mag:#94681a;--flag:#ff5a45;--glow:255,196,92;--line:#a5854b}
+:root[data-face=zor]{--deep:#1c0f0d;--water:#7d3a28;--card:#5e2c24;--mag:#b3301f;--flag:#ffd65a;--glow:255,120,60;--line:#a5694a}
+:root[data-face=uzman]{--deep:#0f0b1a;--water:#4a3192;--card:#3b2f5c;--mag:#7b35d8;--flag:#ff6fd0;--glow:180,100,255;--line:#7a55b8}
+:root[data-face=okyanus]{--deep:#061519;--water:#126a68;--card:#1d4a4b;--mag:#0c7a6f;--flag:#ffb347;--glow:60,240,215;--line:#2f8f85}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
-body{background:var(--land);color:var(--ink);font:17px/1.4 "Sofia Sans Semi Condensed",-apple-system,system-ui,sans-serif;
+body{background:var(--deep);color:var(--ink);font:17px/1.4 "Sofia Sans Semi Condensed",-apple-system,system-ui,sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
@@ -39,42 +35,45 @@ button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulati
 [hidden]{display:none!important}
 svg{display:block}
 
-/* Ana ekran */
-#home{min-height:100dvh;display:flex;flex-direction:column;background:var(--land)}
-.sea{position:relative;margin-bottom:-1px;flex:1 0 calc(env(safe-area-inset-top) + 255px);background:var(--sea);overflow:hidden;color:#fff}
-.sea>svg{position:absolute;inset:0;width:100%;height:calc(100% + 1px)}
-.sea::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--land)}
-.sea .tools{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 8px);right:12px;display:flex;gap:8px}
-.tools button{height:44px;padding:0 14px;border-radius:22px;background:var(--deep);color:#fff;font-weight:600}
-h1{position:absolute;left:20px;bottom:clamp(70px,18vw,230px);margin:0;font-size:clamp(46px,14.5vw,64px);line-height:.86;font-weight:850;font-style:italic;letter-spacing:-.015em}
-.land{position:relative;width:100%;max-width:520px;margin:0 auto;padding:4px 16px calc(var(--sb) + 14px);display:grid;gap:14px}
-.playing body{background:var(--deep)}
-/* Oyun sırasında arayüz de tahtanın malzemesine uyar */
-.playing{--land2:#ffffff1c;--ink:#f1f5f6;--soft:#c9d3d6}
-.playing[data-face=kolay]{--deep:#15201c;--card:#5c4a24;--mag:#94681a;--flag:#ff5a45}
-.playing[data-face=orta]{--deep:#0d1922;--card:#3d5364;--mag:#c04e18;--flag:#ff8a3c}
-.playing[data-face=zor]{--deep:#1c0f0d;--card:#5e2c24;--mag:#b3301f;--flag:#ffd65a}
-.playing[data-face=uzman]{--deep:#0f0b1a;--card:#3b2f5c;--mag:#7b35d8;--flag:#ff6fd0}
-.playing[data-face=okyanus]{--deep:#061519;--card:#1d4a4b;--mag:#0c7a6f;--flag:#ffb347}
+/* Ana ekran: su altında asılı mayın */
+#home{min-height:100dvh;display:flex;flex-direction:column;background:var(--deep)}
+.sea{position:relative;flex:1 0 calc(env(safe-area-inset-top) + 236px);overflow:hidden;
+  background:radial-gradient(115% 95% at 16% -12%,color-mix(in srgb,var(--water) 78%,#fff) 0,var(--water) 26%,color-mix(in srgb,var(--water) 34%,var(--deep)) 62%,var(--deep) 100%)}
+.sea .rays{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.8;pointer-events:none}
+.far{position:absolute;opacity:.42;filter:blur(1.2px) saturate(.6);pointer-events:none}
+.far::after,#bigMine::before{content:"";position:absolute;left:50%;top:60%;height:900px;pointer-events:none}
+.far::after{width:1.500px;background:#000;opacity:.5}
+.far>*{position:relative;z-index:1;display:block;width:100%;height:100%}
+#bigMine{position:absolute;top:calc(env(safe-area-inset-top) + 34px);bottom:14px;right:-26px;aspect-ratio:1;max-width:78%;pointer-events:none;transform-origin:50% 100%;animation:sway 7s ease-in-out infinite alternate}
+#bigMine::before{width:16px;margin-left:-8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='30'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%23b9c4c8'/%3E%3Cstop offset='.5' stop-color='%23606c72'/%3E%3Cstop offset='1' stop-color='%23222a2e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='6.300' y='-8' width='3.400' height='21' rx='1.700' fill='url(%23g)'/%3E%3Crect x='6.300' y='22' width='3.400' height='21' rx='1.700' fill='url(%23g)'/%3E%3Crect x='3' y='8.500' width='10' height='18' rx='5' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3C/svg%3E") repeat-y 50% 0}
+#bigMine>*{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(-6px 16px 18px #0008)}
+#bigMine.plan svg{stroke-width:.6}#bigMine.plan g{stroke-width:.55}#bigMine.plan g g{stroke-width:.35}
+#bigMine.plan::before{top:86%;width:0;margin:0;background:none;border-left:1.500px dashed #ffffffb0}
+#bigMine.rise>*{animation:rise .55s cubic-bezier(.25,1.25,.5,1)}
+@keyframes sway{from{transform:rotate(-1.800deg)}to{transform:rotate(1.800deg)}}
+@keyframes rise{from{transform:translateY(90px) scale(.6);opacity:0}}
+.sea .tools{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 8px);left:16px;display:flex;gap:8px}
+.tools button{height:44px;padding:0 14px;border-radius:12px;background:color-mix(in srgb,var(--deep) 72%,transparent);font-weight:600}
+h1{position:absolute;z-index:2;left:18px;bottom:22px;margin:0;font-size:clamp(50px,15.500vw,68px);line-height:.86;font-weight:850;font-style:italic;letter-spacing:-.015em;text-shadow:0 3px 18px var(--deep),0 1px 2px #0009}
+/* Alt bölüm, tahtadaki açık karelerin zemini üstünde; üst kenarı tahtanın cetveli */
+.land{position:relative;padding:20px 16px calc(var(--sb) + 14px)}
+.land::before{content:"";position:absolute;inset:0;background:var(--floor) 0 0/192px 192px;-webkit-mask:linear-gradient(#000 40%,transparent 88%);mask:linear-gradient(#000 40%,transparent 88%)}
+.land::after{content:"";position:absolute;inset:0 0 auto;height:7px;border-block:1.500px solid var(--line);background:repeating-linear-gradient(90deg,var(--line) 0 24px,var(--deep) 24px 48px)}
+.land>div,.land>label{position:relative;z-index:1}
+.wrap{max-width:520px;margin:0 auto;display:grid;gap:13px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--land2);border-radius:14px;padding:4px}
 .seg button{height:44px;border-radius:11px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px}
-.seg [aria-checked=true]{background:var(--card);box-shadow:0 1px 2px #0003}
+.seg [aria-checked=true]{background:var(--card);box-shadow:inset 0 1px 0 #ffffff30,0 1px 3px #0006}
 .note{margin:6px 4px 0;font-size:15px;color:var(--soft)}
-/* Zorluk: sığdan derine inen deniz kesiti, her boyun kendi mayını */
-.reef{position:relative;margin:0 -16px;overflow-x:clip}
-.reef>svg{position:absolute;left:0;top:0;width:100%;height:122px;pointer-events:none}
-#sizes{position:relative;display:grid;grid-template-columns:repeat(6,1fr)}
-#sizes button{position:relative;height:154px;display:flex;align-items:flex-end;justify-content:center;font-size:15px;font-weight:600}
-#sizes button svg{position:absolute;left:50%;top:0;width:1px;height:1px;overflow:visible}
-#sizes button::before{content:"";position:absolute;left:-6px;right:-6px;top:9px;height:112px;clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);background:linear-gradient(#ffffffa6,#ffffff1f);opacity:0;transition:opacity .2s}
-#sizes [aria-checked=true]::before{opacity:1}
-#sizes span{position:relative;z-index:2;height:28px;padding:0 7px;border-radius:14px;display:grid;place-items:center}
-#sizes [aria-checked=true] span{background:var(--card);font-weight:750;box-shadow:0 1px 2px #0003}
-#sizes .bob{transition:transform .25s cubic-bezier(.3,1.6,.6,1)}
-#sizes [aria-checked=true] .bob{animation:bob 2.6s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-4px)}}
-#bigMine.rise{animation:rise .5s cubic-bezier(.3,1.4,.5,1)}
-@keyframes rise{from{transform:translateY(60px) scale(.5);opacity:0}}
+/* Zorluk: her biri kendi tahtasının levhası üstünde */
+#sizes{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#sizes button{display:grid;justify-items:center;gap:5px;font-size:15px;font-weight:600;color:var(--soft);line-height:1.2}
+.plate{position:relative;width:100%;max-width:74px;aspect-ratio:1;border-radius:9px;background-size:400% 800%;filter:brightness(.72);transition:filter .2s,box-shadow .2s}
+.plate>*{position:absolute;inset:3%;width:94%;height:94%;filter:drop-shadow(-2px 4px 3px #000a);transition:transform .3s cubic-bezier(.3,1.6,.6,1)}
+.plate.plan{background:#ffffff12;box-shadow:inset 0 0 0 1.500px #ffffff40}
+#sizes [aria-checked=true]{color:#fff;font-weight:750}
+#sizes [aria-checked=true] .plate{filter:none;box-shadow:0 0 0 2px var(--deep),0 0 0 4px rgb(var(--glow)),0 0 24px 4px rgba(var(--glow),.55)}
+#sizes [aria-checked=true] .plate>*{transform:scale(1.22)}
 .facts{display:flex;justify-content:space-between;gap:12px;margin:6px 4px 0;font-variant-numeric:tabular-nums}
 .facts b{font-weight:700}
 .row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:0 4px;cursor:pointer;line-height:1.2}
@@ -120,8 +119,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outlin
 .score span{font-weight:650}
 
 /* Pencereler */
-dialog{border:0;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow:auto;border-radius:22px;background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#041922a8}
+dialog{border:0;box-shadow:inset 0 1px 0 #ffffff26,0 20px 60px #000a;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow:auto;border-radius:18px;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#000000a6}
 dialog h2{margin:0 0 10px;font-size:28px;line-height:1.1;font-weight:850;font-style:italic}
 dialog .go{margin-top:18px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -140,23 +139,25 @@ dialog ul{margin:0;padding:0 0 0 20px}dialog li{margin:0 0 8px}
 <div id="probe" hidden style="padding-top:env(safe-area-inset-top)"></div>
 <main id="home">
   <div class="sea">
-    <svg id="chart" viewBox="0 0 393 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <img class="rays" src="isik.webp" alt="">
+    <div class="far" style="width:58px;height:58px;left:40%;top:37%"></div><div class="far" style="width:30px;height:30px;left:9%;top:41%;opacity:.3"></div>
+    <div id="bigMine" aria-hidden="true"></div>
     <div class="tools"><button id="openHelp">Nasıl oynanır</button><button id="openRec">Rekorlar</button></div>
     <h1>Mayın<br>Tarlası</h1>
   </div>
-  <div class="land">
+  <div class="land"><div class="wrap">
     <div>
       <div class="seg" id="modes" role="radiogroup" aria-label="Oyun modu"></div>
       <p class="note" id="modeNote"></p>
     </div>
     <div>
-      <div class="reef"><svg id="water" viewBox="0 0 600 122" preserveAspectRatio="none" aria-hidden="true"></svg><div id="sizes" role="radiogroup" aria-label="Zorluk"></div><svg id="floor" viewBox="0 0 600 122" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+      <div id="sizes" role="radiogroup" aria-label="Zorluk"></div>
       <div class="facts"><span id="sizeNote"></span><span id="bestNote"></span></div>
     </div>
     <label class="row"><span>Şansa bırakmayan harita<small>Kapalıyken bazen tahminle kare açman gerekir</small></span><input type="checkbox" id="pure"></label>
     <label class="row"><span>Ses</span><input type="checkbox" id="sound"></label>
     <div class="go"><button class="big alt" id="resume" hidden></button><button class="big" id="start">Başla</button></div>
-  </div>
+  </div></div>
 </main>
 
 <main id="game" hidden>

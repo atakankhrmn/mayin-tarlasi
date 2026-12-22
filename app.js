@@ -122,7 +122,7 @@ function adopt(g) {
   num = g.mines ? count(g.mines) : null;
   fx.open = new Float64Array(g.w * g.h); fx.flag = new Float64Array(g.w * g.h); fx.until = 0;
   cursor = -1; face(faceOf(g), 1); tiles(faceOf(g), 1);
-  document.documentElement.dataset.face = faceOf(g);
+  wear(faceOf(g));
 }
 const count = mines => Uint8Array.from(NB, a => a.reduce((s, j) => s + mines[j], 0));
 const pack = g => ({ ...g, mines: Array.from(g.mines).join(''), st: Array.from(g.st).join(''), ms: elapsed() });
@@ -582,7 +582,6 @@ function measureGap() {
 }
 addEventListener('resize', measureGap); measureGap();
 function show(game) {
-  document.documentElement.classList.toggle('playing', game);
   $('home').hidden = game; $('game').hidden = !game;
   if (game) resize();
 }
@@ -635,36 +634,14 @@ function paintRecords() {
   $('recNote').textContent = played ? `Toplam ${played} oyun, ${won} galibiyet.` : 'Bir haritayı bitirince süren burada görünür.';
 }
 
-/* Ana ekrandaki deniz haritası */
-function paintChart() {
-  // Uzaktaki küçük mayınlar da seçilen zorluğa uyar.
-  const mine = (x, y, r) => `<g transform="translate(${x} ${y})"><path d="M0 0C${r * .5} ${r * 2.2} ${-r * .5} ${r * 3} 0 ${r * 4.4}" fill="none" stroke="var(--deep)" stroke-width="1.500" stroke-dasharray="4 3"/><g class="far" transform="scale(${r / 20})"></g></g>`;
-  const rings = [0, 1, 2, 3, 4].map(k => `<path d="M${285 - k * 34} ${120}C${290 - k * 32} ${55 - k * 26} ${350 + k * 26} ${50 - k * 24} ${372 + k * 32} ${112}S${350 + k * 20} ${205 + k * 22} ${318 - k * 6} ${196 + k * 20}S${282 - k * 34} ${165 + k * 9} ${285 - k * 34} ${120}Z" fill="#fff" fill-opacity=".055" stroke="#fff" stroke-opacity=".32"/>`).reverse().join('');
-  const depth = [[38, 92, 24], [92, 128, 31], [150, 84, 27], [202, 160, 18], [58, 158, 22], [232, 60, 15], [250, 238, 6], [372, 212, 9], [214, 236, 8], [140, 40, 36], [24, 44, 41]]
-    .map(([x, y, n]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
-  $('chart').innerHTML = `<g transform="translate(0 38)">${rings}</g><g fill="#fff" fill-opacity=".62" font-size="15" font-style="italic" font-weight="600" text-anchor="middle">${depth}</g>${mine(222, 196, 13)}${mine(172, 142, 9)}
-    <path d="M318 185C330 215 306 240 318 300" fill="none" stroke="var(--deep)" stroke-width="2.5" stroke-dasharray="5 4"/>
-    <g transform="translate(318 177)"><g id="bigMine"></g></g>
-    <path d="M0 292C50 276 88 296 140 284S228 262 282 272S350 262 393 246V330H0Z" fill="var(--shoal)"/>
-    <path d="M0 308C54 292 92 312 146 300S236 280 288 290S354 280 393 266V330H0Z" fill="var(--land)"/>`;
-  $('water').innerHTML = `<path d="M0 9Q25 3 50 9T100 9T150 9T200 9T250 9T300 9T350 9T400 9T450 9T500 9T550 9T600 9V119H0Z" fill="var(--w1)"/>
-    <path d="M0 48Q75 40 150 48T300 48T450 48T600 48V119H0Z" fill="var(--w2)"/><path d="M0 84Q75 76 150 84T300 84T450 84T600 84V119H0Z" fill="var(--w3)"/>`;
-  // Deniz tabanı Kolay'dan Okyanus'a doğru iner, Özel'de yeniden yükselir.
-  $('floor').innerHTML = `<path d="M0 66C40 62 70 68 100 76S170 82 200 89S270 94 300 101S370 104 400 112S470 117 495 114S520 90 550 88S585 90 600 86V122H0Z" fill="var(--land2)"/>
-    <path d="M0 78C40 74 70 80 100 88S170 94 200 100S270 104 300 110S370 113 400 119S470 122 500 121S525 102 552 99S588 101 600 97V122H0Z" fill="var(--land)"/>`;
-}
-
-/* Zorluk mayınları: önceden 3B işlenmiş resimler. Ölçü birimi: gövde yarıçapı 20, merkez (0,0).
-   REACH, dikenlerle ışıma dahil resmin yarı genişliği. */
-const REACH = { kolay: 28.4, orta: 31.2, zor: 33.2, uzman: 36.8, okyanus: 37.6 };
+/* Zorluk mayınları: önceden 3B işlenmiş resimler. */
 const mineSrc = k => `mayin-${k}.webp`;
-const mineImage = (k, extra = '') => `<image href="${mineSrc(k)}" x="${-REACH[k]}" y="${-REACH[k]}" width="${2 * REACH[k]}" height="${2 * REACH[k]}" ${extra}/>`;
-const ART = Object.fromEntries(Object.keys(REACH).map(k => [k, mineImage(k)]));
 // Özel: henüz yapılmamış mayının teknik çizimi
-ART.ozel = '<g fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"><circle r="19" fill="#fff" fill-opacity=".1"/>' +
-  '<g stroke-opacity=".75" stroke-width=".9"><ellipse rx="19" ry="5.500"/><ellipse rx="8" ry="19"/><path d="M-23 0H23M0 -23V23" stroke-dasharray="4 1.800 1 1.800"/></g>' +
+const PLAN = '<svg viewBox="-30 -30 60 60"><g fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round" stroke-linejoin="round"><circle r="19" fill="#fff" fill-opacity=".07"/>' +
+  '<g stroke-opacity=".7" stroke-width=".8"><ellipse rx="19" ry="5.500"/><ellipse rx="8" ry="19"/><path d="M-23 0H23M0 -23V23" stroke-dasharray="4 1.800 1 1.800"/></g>' +
   Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${22.5 + i * 45})" d="M-3 -18.800V-21.500H-1.700V-26A1.700 1.700 0 0 1 1.700 -26V-21.500H3V-18.800"/>`).join('') +
-  '</g>';
+  '</g></svg>';
+const portrait = k => k === 'ozel' ? PLAN : `<img src="${mineSrc(k)}" alt="" draggable="false">`;
 // Özel haritada mayın, yoğunluğa göre seçilir.
 function faceOf(g) {
   if (g.size !== 'ozel') return g.size;
@@ -679,7 +656,7 @@ function sprite(src, tall) {
     const img = new Image();
     img.onload = () => {
       const list = []; let from = img;
-      for (let n = 384; n >= 24; n /= 2) {
+      for (let n = img.naturalWidth; n >= 24; n /= 2) {
         const b = document.createElement('canvas'); b.width = n; b.height = n * tall;
         const q = b.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(from, 0, 0, n, n * tall);
         list.unshift(b); from = b;
@@ -694,21 +671,24 @@ const atLeast = (list, w) => list && (list.find(b => b.width >= w) || list[list.
 const face = (k, px) => atLeast(sprite(mineSrc(k), 1), px);
 // Üstte 4×4 kapalı levha, altta 4×4 zemin; yan yana gelince desen kesilmez.
 const tiles = (k, px) => atLeast(sprite(`kare-${k}.webp`, 2), px * 4 * .8);
-// Seçicide her mayının büyüklüğü ve derinliği [ölçek, y]
-const SPOT = { kolay: [.74, 36], orta: [.8, 42], zor: [.84, 50], uzman: [.86, 58], okyanus: [.92, 68], ozel: [.84, 48] };
 let shownMine = '';
 function paintBigMine() {
-  if (shownMine === prefs.size) return;
-  const g = $('bigMine'), k = { kolay: 1.6, orta: 1.5, zor: 1.42, uzman: 1.32, okyanus: 1.3, ozel: 1.6 }[prefs.size];
-  g.innerHTML = `<g transform="scale(${k})">${ART[prefs.size]}</g>`;
+  const look = faceOf({ size: prefs.size, ...sizeOf(prefs.size) }), key = prefs.size + look, g = $('bigMine');
+  wear(look);
+  if (shownMine === key) return;
+  g.innerHTML = portrait(prefs.size); g.classList.toggle('plan', prefs.size === 'ozel');
+  for (const e of document.querySelectorAll('.far')) e.innerHTML = portrait(look);
   if (shownMine) { g.classList.remove('rise'); g.getBoundingClientRect(); g.classList.add('rise'); }
-  const far = faceOf({ size: prefs.size, ...sizeOf(prefs.size) });
-  for (const e of document.querySelectorAll('#chart .far')) e.innerHTML = mineImage(far, 'opacity=".7"');
-  shownMine = prefs.size;
+  shownMine = key;
+}
+// Bütün arayüz seçilen mayının malzemesine bürünür.
+function wear(look) {
+  const root = document.documentElement;
+  root.dataset.face = look; root.style.setProperty('--floor', `url("${new URL(`zemin-${look}.webp`, location.href)}")`);
 }
 
 pick($('modes'), MODES, 'mode', m => m.name);
-pick($('sizes'), SIZES, 'size', (z, k) => `<svg aria-hidden="true"><path d="M0 ${SPOT[k][1]}V118" stroke="#0b2a36" stroke-opacity=".6" stroke-width="2" stroke-dasharray="4 3"/><g class="bob"><g transform="translate(0 ${SPOT[k][1]}) scale(${SPOT[k][0]})">${ART[k]}</g></g></svg><span>${z.name}</span>`);
+pick($('sizes'), SIZES, 'size', (z, k) => `<div class="plate${k === 'ozel' ? ' plan' : ''}"${k === 'ozel' ? '' : ` style="background-image:url(kare-${k}.webp)"`}>${portrait(k)}</div><span>${z.name}</span>`);
 $('pure').onchange = e => { prefs.pure = e.target.checked; savePrefs(); };
 $('sound').onchange = e => { prefs.sound = e.target.checked; savePrefs(); if (prefs.sound) play('flag'); else restSound(); };
 for (const k of ['cw', 'ch', 'cd']) $(k).oninput = e => { prefs[k] = +e.target.value; savePrefs(); paintCustom(); paintHome(); };
@@ -737,7 +717,7 @@ addEventListener('pagehide', () => { clockOff(); saveNow(); });
 const stageWatch = new ResizeObserver(resize); stageWatch.observe($('stage'));
 if (document.fonts) document.fonts.load('italic 750 20px "Sofia Sans Semi Condensed"').then(draw, () => {});
 
-paintChart(); setTool('dig'); paintHome();
+setTool('dig'); paintHome();
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => G && G.mines && !G.over ? { game: pack(G) } : {});
 const boot = d => { const g = d && d.game && unpack(d.game); if (g) resumeGame(g); };
