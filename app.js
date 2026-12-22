@@ -287,7 +287,7 @@ function paintEnd() {
     : G.ms < G.old ? `Yeni rekor, ${fmtDelta(G.ms - G.old)} sn` : `Rekorun ${fmt(G.old, fine)}`;
   $('end').innerHTML = won
     ? `<h2>${z} temizlendi</h2><div class="score"><strong>${fmt(G.ms, fine)}</strong><span>${line}</span></div>`
-    : `<div class="hit">${mineSvg(faceOf(G))}<div><h2>Mayına bastın</h2><p>Haritanın %${pct} kadarı açıldı, süre ${fmt(G.ms, fine)}</p></div></div>`;
+    : `<div class="hit"><img src="${mineSrc(faceOf(G))}" alt=""><div><h2>Mayına bastın</h2><p>Haritanın %${pct} kadarı açıldı, süre ${fmt(G.ms, fine)}</p></div></div>`;
   $('end').insertAdjacentHTML('beforeend', `<div class="go"><button class="big alt" id="toMenu">Menü</button><button class="big" id="again">${won ? 'Yeni harita' : 'Tekrar dene'}</button></div>`);
   $('toMenu').onclick = goHome; $('again').onclick = () => newGame(G.mode, G.size);
 }
@@ -301,7 +301,7 @@ let W = 0, H = 0, dpr = 1, frame = 0, press = -1, cursor = -1;
 const LIGHT = { deep: '#12475c', tide: '#1b5a72', cover: '#3a9cc0', cover2: '#3494b8', seam: '#2880a2', edge: '#63b8d5', open: '#ffffff', shade: ['#fff', '#eef8fb', '#dff1f6', '#cfe9f1', '#c0e1ec', '#b1d9e7', '#a5d2e2', '#99cbdd', '#8dc4d8'],
   grid: '#c7dde4', flagBg: '#f3da92', pole: '#14323d', flag: '#b01e68', mine: '#14323d', boom: '#e0306f', frameA: '#fff', frameB: '#14323d',
   n: ['', '#1560b0', '#1a7338', '#c01f2a', '#5b2a91', '#8f4300', '#00686a', '#14323d', '#4c555a'] };
-const DARK = { deep: '#071a23', tide: '#0b2430', cover: '#27718d', cover2: '#236a85', seam: '#18536a', edge: '#3c8ba7', open: '#0c2029', shade: ['#0c2029', '#0f2731', '#112c38', '#13323f', '#153746', '#173c4d', '#194254', '#1b475b', '#1d4c62'],
+const DARK = { deep: '#071a23', tide: '#123c4e', cover: '#27718d', cover2: '#236a85', seam: '#18536a', edge: '#3c8ba7', open: '#0c2029', shade: ['#0c2029', '#0f2731', '#112c38', '#13323f', '#153746', '#173c4d', '#194254', '#1b475b', '#1d4c62'],
   grid: '#1c3946', flagBg: '#4a4228', pole: '#f4ecd2', flag: '#ff6fb2', mine: '#f4ecd2', boom: '#c2245f', frameA: '#cfe0e6', frameB: '#1f4351',
   n: ['', '#79bdff', '#7fdc9d', '#ff8f8b', '#cdaaff', '#f5b36e', '#5fdcd5', '#eef6f8', '#b4c1c7'] };
 const media = matchMedia('(prefers-color-scheme:dark)');
@@ -361,7 +361,7 @@ function drawMine(c, x, y, s, grow, col) {
 }
 // Seçilen zorluğun mayını; resim hazır olana kadar sade simge çizilir.
 function drawFace(c, x, y, z, size) {
-  const img = face(faceOf(G));
+  const img = face(faceOf(G), size * dpr);
   if (img) cx.drawImage(img, x + (z - size) / 2, y + (z - size) / 2, size, size);
   else drawMine(c, x, y, z, 1, '#fff');
 }
@@ -431,7 +431,7 @@ function render() {
   }
   // Basılan mayın önce büyüyerek fırlar, sonra karesine oturur.
   for (const [i, x, y] of hits) {
-    const t = calm.matches ? 1 : Math.min(1, (now - fx.flag[i]) / POP), big = Math.max(130, z * 2.5), end = z * 1.3;
+    const t = calm.matches ? 1 : Math.min(1, (now - fx.flag[i]) / POP), big = Math.max(180, z * 2.5), end = z * 1.3;
     const size = t < .25 ? z * .5 + (big - z * .5) * Math.sin(t / .25 * Math.PI / 2) : t < .6 ? big : big + (end - big) * (1 - Math.pow(1 - (t - .6) / .4, 3));
     const shake = t < .6 ? Math.sin(t * 90) * 4 * (1 - t / .6) : 0;
     // Büyükken ekranın dışına taşmasın.
@@ -601,15 +601,14 @@ function paintRecords() {
 
 /* Ana ekrandaki deniz haritası */
 function paintChart() {
-  const mine = (x, y, r) => `<g transform="translate(${x} ${y})"><path d="M0 ${r}C${r * .5} ${r * 2.2} ${-r * .5} ${r * 3} 0 ${r * 4.4}" fill="none" stroke="var(--deep)" stroke-width="2" stroke-dasharray="4 3"/>` +
-    [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<g transform="rotate(${a})"><path d="M0 ${-r * .9}V${-r * 1.28}" stroke="var(--deep)" stroke-width="${r * .2}"/><circle cy="${-r * 1.3}" r="${r * .15}" fill="#ff6fb2"/></g>`).join('') +
-    `<circle r="${r}" fill="var(--deep)"/><path d="M${-r * .62} ${-r * .3}A${r * .7} ${r * .7} 0 0 1 ${-r * .1} ${-r * .68}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="${r * .12}" stroke-linecap="round"/></g>`;
+  // Uzaktaki küçük mayınlar da seçilen zorluğa uyar.
+  const mine = (x, y, r) => `<g transform="translate(${x} ${y})"><path d="M0 0C${r * .5} ${r * 2.2} ${-r * .5} ${r * 3} 0 ${r * 4.4}" fill="none" stroke="var(--deep)" stroke-width="1.500" stroke-dasharray="4 3"/><g class="far" transform="scale(${r / 20})"></g></g>`;
   const rings = [0, 1, 2, 3, 4].map(k => `<path d="M${285 - k * 34} ${120}C${290 - k * 32} ${55 - k * 26} ${350 + k * 26} ${50 - k * 24} ${372 + k * 32} ${112}S${350 + k * 20} ${205 + k * 22} ${318 - k * 6} ${196 + k * 20}S${282 - k * 34} ${165 + k * 9} ${285 - k * 34} ${120}Z" fill="#fff" fill-opacity=".055" stroke="#fff" stroke-opacity=".32"/>`).reverse().join('');
   const depth = [[38, 92, 24], [92, 128, 31], [150, 84, 27], [202, 160, 18], [58, 158, 22], [232, 60, 15], [250, 238, 6], [372, 212, 9], [214, 236, 8], [140, 40, 36], [24, 44, 41]]
     .map(([x, y, n]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
   $('chart').innerHTML = `<g transform="translate(0 38)">${rings}</g><g fill="#fff" fill-opacity=".62" font-size="15" font-style="italic" font-weight="600" text-anchor="middle">${depth}</g>${mine(222, 196, 13)}${mine(172, 142, 9)}
     <path d="M318 185C330 215 306 240 318 300" fill="none" stroke="var(--deep)" stroke-width="2.5" stroke-dasharray="5 4"/>
-    <g transform="translate(318 164)"><g id="bigMine"></g></g>
+    <g transform="translate(318 177)"><g id="bigMine"></g></g>
     <path d="M0 292C50 276 88 296 140 284S228 262 282 272S350 262 393 246V330H0Z" fill="var(--shoal)"/>
     <path d="M0 308C54 292 92 312 146 300S236 280 288 290S354 280 393 266V330H0Z" fill="var(--land)"/>`;
   $('water').innerHTML = `<path d="M0 9Q25 3 50 9T100 9T150 9T200 9T250 9T300 9T350 9T400 9T450 9T500 9T550 9T600 9V119H0Z" fill="var(--w1)"/>
@@ -619,63 +618,53 @@ function paintChart() {
     <path d="M0 78C40 74 70 80 100 88S170 94 200 100S270 104 300 110S370 113 400 119S470 122 500 121S525 102 552 99S588 101 600 97V122H0Z" fill="var(--land)"/>`;
 }
 
-/* Zorluk mayınları: gövde yarıçapı 20, merkez (0,0). Zorlaştıkça diken, renk ve surat değişir. */
-const fan = (n, f, off = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${off + i * 360 / n})">${f(i)}</g>`).join('');
-const horn = (len, w, c, tip, r) => () => `<path d="M0 -16V${-len}" stroke="${c}" stroke-width="${w}"/><circle cy="${-len}" r="${r}" fill="${tip}"/>`;
-const thorn = (len, w, c) => () => `<path d="M${-w} -17L0 ${-len}L${w} -17Z" fill="${c}"/>`;
-const ball = (c, dark) => `<circle r="20" fill="${dark}"/><path d="M-20 0A20 20 0 0 1 20 0A20 20 0 0 1 9 15A26 26 0 0 1 -20 0Z" fill="${c}"/>`;
-const shine = '<path d="M-14 -7A16 16 0 0 1 -6 -14.500" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.600" stroke-linecap="round"/>';
-const ART = {
-  // Uyuyan, zararsız
-  kolay: fan(6, horn(23, 6, '#d99a26', '#fff1c2', 3.6)) + ball('#ffd866', '#eebb3f') + shine +
-    '<g fill="none" stroke="#5b3a08" stroke-width="2.200" stroke-linecap="round"><path d="M-10.500 0Q-7 3.500 -3.500 0M3.500 0Q7 3.500 10.500 0M-3 7Q0 10 3 7"/></g><g fill="#ff8f6b" fill-opacity=".75"><circle cx="-12" cy="5.500" r="2.600"/><circle cx="12" cy="5.500" r="2.600"/></g>',
-  // Uyanık, seni süzüyor
-  orta: fan(8, horn(25, 5.5, '#a8451a', '#ffd0b0', 3.4)) + ball('#ff9350', '#e06f2c') + shine +
-    '<g fill="#fff"><circle cx="-7" cy="-1" r="5"/><circle cx="7" cy="-1" r="5"/></g><g fill="#3a1505"><circle cx="-5" cy="0" r="2.500"/><circle cx="9" cy="0" r="2.500"/></g><path d="M-4 9.500H5" stroke="#3a1505" stroke-width="2.300" stroke-linecap="round"/>',
-  // Kızgın
-  zor: fan(10, horn(26.5, 5, '#7a0f45', '#ffb0d2', 3.2)) + ball('#e23b88', '#b81f68') + shine +
-    '<g fill="#fff"><circle cx="-7" cy="1" r="5"/><circle cx="7" cy="1" r="5"/></g><g fill="#33041c"><circle cx="-5.500" cy="2" r="2.500"/><circle cx="5.500" cy="2" r="2.500"/></g><g stroke="#33041c" stroke-width="3.200" stroke-linecap="round" fill="none"><path d="M-13 -7L-3 -2.500M13 -7L3 -2.500"/><path d="M-5.500 12.500Q0 8 5.500 12.500" stroke-width="2.300"/></g>',
-  // Çatlamış, dişlerini sıkıyor
-  uzman: fan(12, thorn(31, 4.6, '#c7a8ff')) + ball('#7440b8', '#54288f') + shine +
-    '<path d="M15 -13L10 -9.500L12.500 -6L8 -4" fill="none" stroke="#2a0d52" stroke-width="1.800"/><g fill="#ffe14d"><path d="M-13.500 -5.500L-2.500 -.5Q-4 4.500 -8.500 4Q-13 3 -13.500 -5.500Z"/><path d="M13.500 -5.500L2.500 -.5Q4 4.500 8.500 4Q13 3 13.500 -5.500Z"/></g><g fill="#2a0d52"><circle cx="-7.500" cy=".8" r="1.700"/><circle cx="7.500" cy=".8" r="1.700"/></g><rect x="-9" y="7" width="18" height="6.500" rx="2.500" fill="#fff"/><path d="M-9 10.200H9M-5 7V13.500M-1.500 7V13.500M2 7V13.500M5.500 7V13.500" stroke="#2a0d52" stroke-width="1.200"/>',
-  // Derin deniz canavarı: kendi fenerini taşır
-  okyanus: '<circle r="33" fill="#5ff2dc" fill-opacity=".16"/>' + fan(16, i => thorn(i % 2 ? 27 : 33, 3.8, i % 2 ? '#2b7f86' : '#0a1920')()) +
-    '<circle r="20.800" fill="#5ff2dc"/><circle r="19.600" fill="#0b1c25"/><path d="M-3 -18C-6 -36 -24 -36 -25 -24" fill="none" stroke="#5ff2dc" stroke-width="2.200" stroke-linecap="round"/><circle cx="-25" cy="-21" r="8" fill="#eaffb0" fill-opacity=".35"/><circle cx="-25" cy="-21" r="4.300" fill="#f3ffc4"/>' +
-    '<g fill="#5ff2dc"><path d="M-15 -8.500L-3 -3Q-4.500 2.500 -9 1.500Q-14 0 -15 -8.500Z"/><path d="M15 -8.500L3 -3Q4.500 2.500 9 1.500Q14 0 15 -8.500Z"/></g><g fill="#0b1c25"><ellipse cx="-8" cy="-2.200" rx="1.200" ry="3"/><ellipse cx="8" cy="-2.200" rx="1.200" ry="3"/></g>' +
-    '<path d="M-14 5Q0 11 14 5Q11 17 0 17Q-11 17 -14 5Z" fill="#c4246f"/><path d="M-12.500 5.600L-9.500 12L-7 7.300L-3.500 14L0 8L3.500 14L7 7.300L9.500 12L12.500 5.600Q0 11 -12.500 5.600Z" fill="#fff"/>',
-  // Boş kalıp: kendin doldur
-  ozel: '<g fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round">' + fan(8, () => '<path d="M0 -21V-26"/>') +
-    '<circle r="19" fill="#fff" fill-opacity=".14" stroke-dasharray="6.500 5.440"/><path d="M-7 0H7M0 -7V7" stroke-width="3.400"/></g>'
-};
+/* Zorluk mayınları: önceden 3B işlenmiş resimler. Ölçü birimi: gövde yarıçapı 20, merkez (0,0).
+   REACH, dikenlerle ışıma dahil resmin yarı genişliği. */
+const REACH = { kolay: 28.4, orta: 31.2, zor: 33.2, uzman: 36.8, okyanus: 37.6 };
+const mineSrc = k => `mayin-${k}.webp`;
+const mineImage = (k, extra = '') => `<image href="${mineSrc(k)}" x="${-REACH[k]}" y="${-REACH[k]}" width="${2 * REACH[k]}" height="${2 * REACH[k]}" ${extra}/>`;
+const ART = Object.fromEntries(Object.keys(REACH).map(k => [k, mineImage(k)]));
+// Özel: henüz yapılmamış mayının teknik çizimi
+ART.ozel = '<g fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"><circle r="19" fill="#fff" fill-opacity=".1"/>' +
+  '<g stroke-opacity=".75" stroke-width=".9"><ellipse rx="19" ry="5.500"/><ellipse rx="8" ry="19"/><path d="M-23 0H23M0 -23V23" stroke-dasharray="4 1.800 1 1.800"/></g>' +
+  Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${22.5 + i * 45})" d="M-3 -18.800V-21.500H-1.700V-26A1.700 1.700 0 0 1 1.700 -26V-21.500H3V-18.800"/>`).join('') +
+  '</g>';
 // Özel haritada mayın, yoğunluğa göre seçilir.
 function faceOf(g) {
   if (g.size !== 'ozel') return g.size;
   const d = g.m / (g.w * g.h);
   return d < .15 ? 'kolay' : d < .18 ? 'orta' : d < .2 ? 'zor' : d < .22 ? 'uzman' : 'okyanus';
 }
-const REACH = { kolay: 27.5, orta: 29.5, zor: 30.5, uzman: 32, okyanus: 34 };
-const mineSvg = k => `<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="${-REACH[k]} ${-REACH[k]} ${2 * REACH[k]} ${2 * REACH[k]}" aria-hidden="true">${ART[k]}</svg>`;
+/* Tahta için küçültülmüş kopyalar: her adım yarı boy, böylece küçük karede de net kalır. */
 const faces = {};
-function face(k) {
+function face(k, px) {
   if (!(k in faces)) {
     faces[k] = null;
     const img = new Image();
-    img.onload = () => { // Bir kez resme çevir; yüzlerce mayın akıcı çizilsin.
-      const b = document.createElement('canvas'); b.width = b.height = 288;
-      b.getContext('2d').drawImage(img, 0, 0, 288, 288); faces[k] = b; draw();
+    img.onload = () => {
+      const list = []; let src = img;
+      for (let n = 384; n >= 24; n /= 2) {
+        const b = document.createElement('canvas'); b.width = b.height = n;
+        const q = b.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, n, n);
+        list.unshift(b); src = b;
+      }
+      faces[k] = list; draw();
     };
-    img.src = 'data:image/svg+xml,' + encodeURIComponent(mineSvg(k));
+    img.src = mineSrc(k);
   }
-  return faces[k];
+  const list = faces[k];
+  return list && (list.find(b => b.width >= px) || list[list.length - 1]);
 }
 // Seçicide her mayının büyüklüğü ve derinliği [ölçek, y]
-const SPOT = { kolay: [.72, 34], orta: [.8, 41], zor: [.88, 49], uzman: [.92, 58], okyanus: [1.02, 68], ozel: [.8, 48] };
+const SPOT = { kolay: [.74, 36], orta: [.8, 42], zor: [.84, 50], uzman: [.86, 58], okyanus: [.92, 68], ozel: [.84, 48] };
 let shownMine = '';
 function paintBigMine() {
   if (shownMine === prefs.size) return;
-  const g = $('bigMine'), k = { kolay: 1.45, orta: 1.5, zor: 1.55, uzman: 1.55, okyanus: 1.6, ozel: 1.5 }[prefs.size];
+  const g = $('bigMine'), k = { kolay: 1.6, orta: 1.5, zor: 1.42, uzman: 1.32, okyanus: 1.3, ozel: 1.6 }[prefs.size];
   g.innerHTML = `<g transform="scale(${k})">${ART[prefs.size]}</g>`;
   if (shownMine) { g.classList.remove('rise'); g.getBoundingClientRect(); g.classList.add('rise'); }
+  const far = faceOf({ size: prefs.size, ...sizeOf(prefs.size) });
+  for (const e of document.querySelectorAll('#chart .far')) e.innerHTML = mineImage(far, 'opacity=".7"');
   shownMine = prefs.size;
 }
 
