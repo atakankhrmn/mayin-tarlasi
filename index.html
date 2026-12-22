@@ -26,9 +26,9 @@
   --w1:light-dark(#4fadcb,#1f6f8b);--w2:light-dark(#2f8fb2,#17586f);--w3:light-dark(#1f7393,#104355);
   --mag:light-dark(#b01e68,#d83c8b);
   --card:light-dark(#fffaf0,#1c1b13);
-  --vh:100dvh}
+  /* Alttaki güvenli boşluk; --gap, iPhone'un pencereyi ekrandan kısa verdiği miktar (app.js ölçer) */
+  --gap:0px;--sb:max(0px,calc(env(safe-area-inset-bottom) - var(--gap)))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-@media(display-mode:standalone){:root{--vh:100vh}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{background:var(--land);color:var(--ink);font:17px/1.4 "Sofia Sans Semi Condensed",-apple-system,system-ui,sans-serif;
@@ -40,14 +40,15 @@ button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulati
 svg{display:block}
 
 /* Ana ekran */
-#home{min-height:var(--vh);display:flex;flex-direction:column;background:var(--land)}
+#home{min-height:100dvh;display:flex;flex-direction:column;background:var(--land)}
 .sea{position:relative;margin-bottom:-1px;flex:1 0 calc(env(safe-area-inset-top) + 255px);background:var(--sea);overflow:hidden;color:#fff}
 .sea>svg{position:absolute;inset:0;width:100%;height:calc(100% + 1px)}
 .sea::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--land)}
 .sea .tools{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 8px);right:12px;display:flex;gap:8px}
 .tools button{height:44px;padding:0 14px;border-radius:22px;background:var(--deep);color:#fff;font-weight:600}
 h1{position:absolute;left:20px;bottom:clamp(70px,18vw,230px);margin:0;font-size:clamp(46px,14.5vw,64px);line-height:.86;font-weight:850;font-style:italic;letter-spacing:-.015em}
-.land{position:relative;width:100%;max-width:520px;margin:0 auto;padding:4px 16px calc(env(safe-area-inset-bottom) + 14px);display:grid;gap:14px}
+.land{position:relative;width:100%;max-width:520px;margin:0 auto;padding:4px 16px calc(var(--sb) + 14px);display:grid;gap:14px}
+.playing body{background:var(--deep)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--land2);border-radius:14px;padding:4px}
 .seg button{height:44px;border-radius:11px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px}
 .seg [aria-checked=true]{background:var(--card);box-shadow:0 1px 2px #0003}
@@ -80,7 +81,7 @@ h1{position:absolute;left:20px;bottom:clamp(70px,18vw,230px);margin:0;font-size:
 .big.alt small{display:block;font-size:14px;font-weight:500}
 
 /* Oyun ekranı */
-#game{position:fixed;inset:0;height:var(--vh);display:flex;flex-direction:column;background:var(--deep)}
+#game{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--deep)}
 .top{padding:calc(env(safe-area-inset-top) + 4px) 8px 6px;color:#fff}
 .bar{display:grid;grid-template-columns:48px 1fr auto 1fr 48px;align-items:center;height:48px}
 .icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px}
@@ -96,14 +97,16 @@ h1{position:absolute;left:20px;bottom:clamp(70px,18vw,230px);margin:0;font-size:
 #splits b{font-weight:700}#splits .fast b{color:#8ff0b4}#splits .slow b{color:#ffb3a6}
 #stage{flex:1;position:relative;min-height:0;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-4px}
-.dock{background:var(--land);padding:10px 12px calc(max(env(safe-area-inset-bottom) - 8px,0px) + 10px)}
+.dock{background:var(--deep);color:#fff;padding:10px 12px calc(max(var(--sb) - 8px,0px) + 10px)}
+.dock button{color:var(--ink)}.dock .big:not(.alt){color:#fff}
 .dock>*{max-width:520px;margin:0 auto}
 #tools{display:flex;gap:8px;align-items:center}
 #tools .seg{flex:1}#tools .seg button{height:50px;font-size:18px}
 #tools .seg svg{width:20px;height:22px}
 #fit{width:58px;height:58px;background:var(--land2)}
 #end h2{margin:0;font-size:32px;line-height:1.05;font-weight:850;font-style:italic}
-#end p{margin:4px 0 12px;color:var(--soft)}
+#end p{margin:4px 0 12px;color:#cfe6ee}
+#end .hit{display:flex;align-items:center;gap:14px;margin-bottom:12px}#end .hit p{margin-bottom:0}#end .hit svg{flex:none;width:76px;height:76px;margin:-4px 0}
 #end .go{margin-top:0}
 .score{display:flex;align-items:baseline;gap:12px;margin:2px 0 10px;font-variant-numeric:tabular-nums}
 .score strong{font-size:44px;line-height:1;font-weight:850}
@@ -127,6 +130,7 @@ dialog ul{margin:0;padding:0 0 0 20px}dialog li{margin:0 0 8px}
 </head>
 <body>
 
+<div id="probe" hidden style="padding-top:env(safe-area-inset-top)"></div>
 <main id="home">
   <div class="sea">
     <svg id="chart" viewBox="0 0 393 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>

@@ -121,7 +121,7 @@ function adopt(g) {
   G = g; NB = Engine.neighbours(g.w, g.h);
   num = g.mines ? count(g.mines) : null;
   fx.open = new Float64Array(g.w * g.h); fx.flag = new Float64Array(g.w * g.h); fx.until = 0;
-  cursor = -1;
+  cursor = -1; face(faceOf(g));
 }
 const count = mines => Uint8Array.from(NB, a => a.reduce((s, j) => s + mines[j], 0));
 const pack = g => ({ ...g, mines: Array.from(g.mines).join(''), st: Array.from(g.st).join(''), ms: elapsed() });
@@ -182,7 +182,7 @@ function reveal(list, from) {
   }
   for (const i of hits) {
     if (G.over) break;
-    G.st[i] = BOOM; G.lives--; fx.flag[i] = now; fx.until = Math.max(fx.until, now + 400);
+    G.st[i] = BOOM; G.lives--; fx.flag[i] = now; fx.until = Math.max(fx.until, now + POP + 50);
     play('boom');
     if (G.lives <= 0) return finish('lost', i);
   }
@@ -245,6 +245,7 @@ function finish(how, at) {
       fx.until = Math.max(fx.until, fx.open[i] + 250);
     }
   }
+  G.at = how === 'lost' ? at : -1;
   store.set('rec', records);
   G.old = old; G.first = first;
 }
@@ -286,13 +287,14 @@ function paintEnd() {
     : G.ms < G.old ? `Yeni rekor, ${fmtDelta(G.ms - G.old)} sn` : `Rekorun ${fmt(G.old, fine)}`;
   $('end').innerHTML = won
     ? `<h2>${z} temizlendi</h2><div class="score"><strong>${fmt(G.ms, fine)}</strong><span>${line}</span></div>`
-    : `<h2>Mayına bastın</h2><p>Haritanın %${pct} kadarını ${fmt(G.ms, fine)} sürede açtın.</p>`;
+    : `<div class="hit">${mineSvg(faceOf(G))}<div><h2>Mayına bastın</h2><p>Haritanın %${pct} kadarı açıldı, süre ${fmt(G.ms, fine)}</p></div></div>`;
   $('end').insertAdjacentHTML('beforeend', `<div class="go"><button class="big alt" id="toMenu">Menü</button><button class="big" id="again">${won ? 'Yeni harita' : 'Tekrar dene'}</button></div>`);
   $('toMenu').onclick = goHome; $('again').onclick = () => newGame(G.mode, G.size);
 }
 
 /* ---------- Çizim ---------- */
 const cv = $('board'), cx = cv.getContext('2d');
+const POP = 950; // Basılan mayının fırlama süresi (ms)
 const fx = { open: new Float64Array(0), flag: new Float64Array(0), until: 0 };
 const cam = { x: 0, y: 0, z: 34, vx: 0, vy: 0 };
 let W = 0, H = 0, dpr = 1, frame = 0, press = -1, cursor = -1;
@@ -313,6 +315,10 @@ function resize() {
   W = r.width; H = r.height;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   if (!first) { cam.x += dw / 2; if (G && G.h * cam.z < H) cam.y += dh / 2; }
+  if (G && G.over === 'lost' && G.at >= 0) { // Alt panel açılınca basılan mayın görünür kalsın.
+    const y = cam.y + (Math.floor(G.at / G.w) + .5) * cam.z;
+    if (y > H - 70) cam.y -= y - (H - 70);
+  }
   clamp(); render();
 }
 const fitZ = () => Math.min((W - 28) / G.w, (H - 28) / G.h);
@@ -353,6 +359,12 @@ function drawMine(c, x, y, s, grow, col) {
   cx.stroke(); cx.beginPath(); cx.arc(0, 0, s * .23, 0, 7); cx.fill();
   cx.restore();
 }
+// Seçilen zorluğun mayını; resim hazır olana kadar sade simge çizilir.
+function drawFace(c, x, y, z, size) {
+  const img = face(faceOf(G));
+  if (img) cx.drawImage(img, x + (z - size) / 2, y + (z - size) / 2, size, size);
+  else drawMine(c, x, y, z, 1, '#fff');
+}
 function render() {
   frame = 0;
   if (!G || $('game').hidden || !W) return;
@@ -376,7 +388,7 @@ function render() {
   const x0 = Math.max(0, Math.floor(-cam.x / z)), x1 = Math.min(G.w - 1, Math.floor((W - cam.x) / z));
   const y0 = Math.max(0, Math.floor(-cam.y / z)), y1 = Math.min(G.h - 1, Math.floor((H - cam.y) / z));
   const near = press >= 0 && G.st[press] === OPEN && num && num[press] ? new Set(NB[press]) : null;
-  const gap = z > 18 ? 1 : .5, lost = G.over === 'lost';
+  const hits = [], gap = z > 18 ? 1 : .5, lost = G.over === 'lost';
   cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
   cx.font = `italic 750 ${z * .68}px "Sofia Sans Semi Condensed",-apple-system,sans-serif`;
 
@@ -395,13 +407,13 @@ function render() {
     }
     if (s === BOOM) {
       cx.fillStyle = c.boom; cx.fillRect(x, y, z - gap, z - gap);
-      drawMine(c, x, y, z, 1 + .5 * Math.max(0, 1 - (now - fx.flag[i]) / 300), '#fff');
+      hits.push([i, x, y]);
       continue;
     }
     const shown = lost && G.mines[i] && age >= 0;
     if (shown && s === COVER) {
       cx.fillStyle = c.tide; cx.fillRect(x, y, z - gap, z - gap);
-      drawMine(c, x, y, z, Math.min(1, .3 + age / 200), '#fff');
+      drawFace(c, x, y, z, z * 1.04 * Math.min(1, .3 + age / 200));
       continue;
     }
     const down = !G.over && (i === press || (near && near.has(i) && s === COVER));
@@ -416,6 +428,16 @@ function render() {
         cx.moveTo(x + z * .2, y + z * .2); cx.lineTo(x + z * .8, y + z * .8); cx.moveTo(x + z * .8, y + z * .2); cx.lineTo(x + z * .2, y + z * .8); cx.stroke();
       }
     }
+  }
+  // Basılan mayın önce büyüyerek fırlar, sonra karesine oturur.
+  for (const [i, x, y] of hits) {
+    const t = calm.matches ? 1 : Math.min(1, (now - fx.flag[i]) / POP), big = Math.max(130, z * 2.5), end = z * 1.3;
+    const size = t < .25 ? z * .5 + (big - z * .5) * Math.sin(t / .25 * Math.PI / 2) : t < .6 ? big : big + (end - big) * (1 - Math.pow(1 - (t - .6) / .4, 3));
+    const shake = t < .6 ? Math.sin(t * 90) * 4 * (1 - t / .6) : 0;
+    // Büyükken ekranın dışına taşmasın.
+    const half = size / 2, X = x + z / 2, Y = y + z / 2, k = t < .6 ? 1 : 1 - (t - .6) / .4;
+    const inX = Math.min(W - half - 4, Math.max(half + 4, X)), inY = Math.min(H - half - 4, Math.max(half + 4, Y));
+    drawFace(c, X + (inX - X) * k + shake - z / 2, Y + (inY - Y) * k - z / 2, z, size);
   }
   if (cursor >= 0) {
     cx.strokeStyle = c.flag; cx.lineWidth = 3;
@@ -514,7 +536,17 @@ cv.addEventListener('keydown', e => {
 });
 
 /* ---------- Ekranlar ---------- */
+/* Ana ekrandan açılınca iPhone pencereyi durum çubuğu kadar kısa verebiliyor. O zaman
+   alttaki güvenli boşluk zaten pencerenin dışında kalır, ikinci kez bırakılmaz. */
+function measureGap() {
+  const app = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+  const under = parseFloat(getComputedStyle($('probe')).paddingTop) > 20;
+  const gap = app && under && innerHeight > innerWidth ? Math.max(0, Math.max(screen.height, screen.width) - innerHeight) : 0;
+  document.documentElement.style.setProperty('--gap', Math.min(gap, 100) + 'px');
+}
+addEventListener('resize', measureGap); measureGap();
 function show(game) {
+  document.documentElement.classList.toggle('playing', game);
   $('home').hidden = game; $('game').hidden = !game;
   if (game) resize();
 }
@@ -615,6 +647,27 @@ const ART = {
   ozel: '<g fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round">' + fan(8, () => '<path d="M0 -21V-26"/>') +
     '<circle r="19" fill="#fff" fill-opacity=".14" stroke-dasharray="6.500 5.440"/><path d="M-7 0H7M0 -7V7" stroke-width="3.400"/></g>'
 };
+// Özel haritada mayın, yoğunluğa göre seçilir.
+function faceOf(g) {
+  if (g.size !== 'ozel') return g.size;
+  const d = g.m / (g.w * g.h);
+  return d < .15 ? 'kolay' : d < .18 ? 'orta' : d < .2 ? 'zor' : d < .22 ? 'uzman' : 'okyanus';
+}
+const REACH = { kolay: 27.5, orta: 29.5, zor: 30.5, uzman: 32, okyanus: 34 };
+const mineSvg = k => `<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="${-REACH[k]} ${-REACH[k]} ${2 * REACH[k]} ${2 * REACH[k]}" aria-hidden="true">${ART[k]}</svg>`;
+const faces = {};
+function face(k) {
+  if (!(k in faces)) {
+    faces[k] = null;
+    const img = new Image();
+    img.onload = () => { // Bir kez resme çevir; yüzlerce mayın akıcı çizilsin.
+      const b = document.createElement('canvas'); b.width = b.height = 288;
+      b.getContext('2d').drawImage(img, 0, 0, 288, 288); faces[k] = b; draw();
+    };
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(mineSvg(k));
+  }
+  return faces[k];
+}
 // Seçicide her mayının büyüklüğü ve derinliği [ölçek, y]
 const SPOT = { kolay: [.72, 34], orta: [.8, 41], zor: [.88, 49], uzman: [.92, 58], okyanus: [1.02, 68], ozel: [.8, 48] };
 let shownMine = '';
