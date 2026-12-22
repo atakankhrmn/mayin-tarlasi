@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Mayın Tarlası</title>
+<meta name="claude:search" content="Reklamsız mayın tarlası (Minesweeper) oyunu. Kolaydan 30 × 56 karelik Okyanus haritasına kadar beş boy ve özel boy; Klasik, ara süreli Hız turu ve Üç can modları var. Deniz haritası görünümünde, telefonda dokunarak, sürükleyerek ve iki parmakla yakınlaştırarak oynanır.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12475c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mayın Tarlası">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Semi+Condensed:ital,wght@0,400..900;1,400..900&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --deep:light-dark(#12475c,#071a23);
+  --sea:light-dark(#2a87aa,#134a60);
+  --shoal:light-dark(#a9d9e6,#1f6f8b);
+  --land:light-dark(#f3da92,#2d2a1c);
+  --land2:light-dark(#e6c871,#403b26);
+  --ink:light-dark(#14323d,#f4ecd2);
+  --soft:light-dark(#4f5a49,#c3b992);
+  --w1:light-dark(#4fadcb,#1f6f8b);--w2:light-dark(#2f8fb2,#17586f);--w3:light-dark(#1f7393,#104355);
+  --mag:light-dark(#b01e68,#d83c8b);
+  --card:light-dark(#fffaf0,#1c1b13);
+  --vh:100dvh}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media(display-mode:standalone){:root{--vh:100vh}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--land);color:var(--ink);font:17px/1.4 "Sofia Sans Semi Condensed",-apple-system,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+
+/* Ana ekran */
+#home{min-height:var(--vh);display:flex;flex-direction:column;background:var(--land)}
+.sea{position:relative;margin-bottom:-1px;flex:1 0 calc(env(safe-area-inset-top) + 255px);background:var(--sea);overflow:hidden;color:#fff}
+.sea>svg{position:absolute;inset:0;width:100%;height:calc(100% + 1px)}
+.sea::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--land)}
+.sea .tools{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 8px);right:12px;display:flex;gap:8px}
+.tools button{height:44px;padding:0 14px;border-radius:22px;background:var(--deep);color:#fff;font-weight:600}
+h1{position:absolute;left:20px;bottom:clamp(70px,18vw,230px);margin:0;font-size:clamp(46px,14.5vw,64px);line-height:.86;font-weight:850;font-style:italic;letter-spacing:-.015em}
+.land{position:relative;width:100%;max-width:520px;margin:0 auto;padding:4px 16px calc(env(safe-area-inset-bottom) + 14px);display:grid;gap:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--land2);border-radius:14px;padding:4px}
+.seg button{height:44px;border-radius:11px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px}
+.seg [aria-checked=true]{background:var(--card);box-shadow:0 1px 2px #0003}
+.note{margin:6px 4px 0;font-size:15px;color:var(--soft)}
+/* Zorluk: sığdan derine inen deniz kesiti, her boyun kendi mayını */
+.reef{position:relative;margin:0 -16px;overflow-x:clip}
+.reef>svg{position:absolute;left:0;top:0;width:100%;height:122px;pointer-events:none}
+#sizes{position:relative;display:grid;grid-template-columns:repeat(6,1fr)}
+#sizes button{position:relative;height:154px;display:flex;align-items:flex-end;justify-content:center;font-size:15px;font-weight:600}
+#sizes button svg{position:absolute;left:50%;top:0;width:1px;height:1px;overflow:visible}
+#sizes button::before{content:"";position:absolute;left:-6px;right:-6px;top:9px;height:112px;clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);background:linear-gradient(#ffffffa6,#ffffff1f);opacity:0;transition:opacity .2s}
+#sizes [aria-checked=true]::before{opacity:1}
+#sizes span{position:relative;z-index:2;height:28px;padding:0 7px;border-radius:14px;display:grid;place-items:center}
+#sizes [aria-checked=true] span{background:var(--card);font-weight:750;box-shadow:0 1px 2px #0003}
+#sizes .bob{transition:transform .25s cubic-bezier(.3,1.6,.6,1)}
+#sizes [aria-checked=true] .bob{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#bigMine.rise{animation:rise .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes rise{from{transform:translateY(60px) scale(.5);opacity:0}}
+.facts{display:flex;justify-content:space-between;gap:12px;margin:6px 4px 0;font-variant-numeric:tabular-nums}
+.facts b{font-weight:700}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:0 4px;cursor:pointer;line-height:1.2}
+.row small{display:block;font-size:15px;color:var(--soft)}
+.row input{appearance:none;flex:none;width:52px;height:32px;margin:0;border-radius:16px;background:var(--land2);position:relative;transition:background .15s}
+.row input::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0005;transition:left .15s}
+.row input:checked{background:var(--mag)}.row input:checked::after{left:23px}
+.go{display:flex;gap:10px}
+.big{flex:1;height:54px;border-radius:15px;background:var(--mag);color:#fff;font-size:20px;font-weight:750}
+.big.alt{background:var(--land2);color:var(--ink);font-size:18px;line-height:1.05}
+.big.alt small{display:block;font-size:14px;font-weight:500}
+
+/* Oyun ekranı */
+#game{position:fixed;inset:0;height:var(--vh);display:flex;flex-direction:column;background:var(--deep)}
+.top{padding:calc(env(safe-area-inset-top) + 4px) 8px 6px;color:#fff}
+.bar{display:grid;grid-template-columns:48px 1fr auto 1fr 48px;align-items:center;height:48px}
+.icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px}
+.icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#left,#lives{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:7px}
+#left svg{width:18px;height:20px}
+#lives{justify-content:flex-end;gap:5px;padding-right:6px}
+#lives i{width:13px;height:13px;border-radius:50%;background:#ff6fb2}#lives i.off{background:none;border:2px solid #ffffff70}
+#time{font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#splits{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:2px 8px 4px;font-size:14px;font-variant-numeric:tabular-nums}
+#splits div{border-top:4px solid #ffffff38;padding-top:3px;display:flex;justify-content:space-between;color:#cfe6ee}
+#splits .on{border-color:#fff;color:#fff}
+#splits b{font-weight:700}#splits .fast b{color:#8ff0b4}#splits .slow b{color:#ffb3a6}
+#stage{flex:1;position:relative;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-4px}
+.dock{background:var(--land);padding:10px 12px calc(max(env(safe-area-inset-bottom) - 8px,0px) + 10px)}
+.dock>*{max-width:520px;margin:0 auto}
+#tools{display:flex;gap:8px;align-items:center}
+#tools .seg{flex:1}#tools .seg button{height:50px;font-size:18px}
+#tools .seg svg{width:20px;height:22px}
+#fit{width:58px;height:58px;background:var(--land2)}
+#end h2{margin:0;font-size:32px;line-height:1.05;font-weight:850;font-style:italic}
+#end p{margin:4px 0 12px;color:var(--soft)}
+#end .go{margin-top:0}
+.score{display:flex;align-items:baseline;gap:12px;margin:2px 0 10px;font-variant-numeric:tabular-nums}
+.score strong{font-size:44px;line-height:1;font-weight:850}
+.score span{font-weight:650}
+
+/* Pencereler */
+dialog{border:0;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow:auto;border-radius:22px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#041922a8}
+dialog h2{margin:0 0 10px;font-size:28px;line-height:1.1;font-weight:850;font-style:italic}
+dialog .go{margin-top:18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 2px;text-align:right;border-top:1px solid var(--land2)}
+thead th{border:0;font-size:15px;color:var(--soft);font-weight:600}
+th:first-child{text-align:left}
+td small{display:block;font-size:13px;color:var(--soft)}
+dialog ul{margin:0;padding:0 0 0 20px}dialog li{margin:0 0 8px}
+.range{display:grid;grid-template-columns:1fr auto;margin-top:12px;font-weight:600}
+.range input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--mag)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <div class="sea">
+    <svg id="chart" viewBox="0 0 393 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="tools"><button id="openHelp">Nasıl oynanır</button><button id="openRec">Rekorlar</button></div>
+    <h1>Mayın<br>Tarlası</h1>
+  </div>
+  <div class="land">
+    <div>
+      <div class="seg" id="modes" role="radiogroup" aria-label="Oyun modu"></div>
+      <p class="note" id="modeNote"></p>
+    </div>
+    <div>
+      <div class="reef"><svg id="water" viewBox="0 0 600 122" preserveAspectRatio="none" aria-hidden="true"></svg><div id="sizes" role="radiogroup" aria-label="Zorluk"></div><svg id="floor" viewBox="0 0 600 122" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+      <div class="facts"><span id="sizeNote"></span><span id="bestNote"></span></div>
+    </div>
+    <label class="row"><span>Şansa bırakmayan harita<small>Kapalıyken bazen tahminle kare açman gerekir</small></span><input type="checkbox" id="pure"></label>
+    <label class="row"><span>Ses</span><input type="checkbox" id="sound"></label>
+    <div class="go"><button class="big alt" id="resume" hidden></button><button class="big" id="start">Başla</button></div>
+  </div>
+</main>
+
+<main id="game" hidden>
+  <div class="top">
+    <div class="bar">
+      <button class="icon" id="back" aria-label="Menüye dön"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div id="left" aria-label="Kalan mayın"><svg viewBox="0 0 18 20"><path d="M3 1v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M4 2l13 5-13 5z" fill="#ff6fb2"/></svg><span></span></div>
+      <div id="time" role="timer">0:00</div>
+      <div id="lives"></div>
+      <button class="icon" id="restart" aria-label="Yeni harita"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg></button>
+    </div>
+    <div id="splits" hidden></div>
+  </div>
+  <div id="stage"><canvas id="board" tabindex="0" aria-label="Mayın tarlası haritası. Ok tuşlarıyla gez, Enter ile aç, F ile işaretle."></canvas></div>
+  <div class="dock">
+    <div id="tools">
+      <div class="seg" role="radiogroup" aria-label="Dokununca">
+        <button id="dig" role="radio"><svg viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v12M5.500 9.500L10 14l4.500-4.500M3 19h14"/></svg>Aç</button>
+        <button id="flag" role="radio"><svg viewBox="0 0 18 20"><path d="M3 1v18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><path d="M4 2l13 5-13 5z" fill="var(--mag)"/></svg>İşaretle</button>
+      </div>
+      <button class="icon" id="fit" aria-label="Haritanın tamamını göster ya da yakınlaş"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div id="end" hidden aria-live="polite"></div>
+  </div>
+</main>
+
+<dialog id="dlgRec"><h2>Rekorlar</h2><table><thead><tr><th>Harita</th><th>Klasik</th><th>Hız turu</th><th>Üç can</th></tr></thead><tbody id="recBody"></tbody></table><p class="note" id="recNote"></p><div class="go"><button class="big" data-close>Kapat</button></div></dialog>
+
+<dialog id="dlgHelp"><h2>Nasıl oynanır</h2><ul>
+  <li>Sayı, çevresindeki sekiz karede kaç mayın olduğunu söyler. Mayınsız bütün kareleri açınca kazanırsın.</li>
+  <li>Dokun: kareyi aç. Basılı tut: mayın diye işaretle.</li>
+  <li>Alttaki “İşaretle” seçiliyken ikisi yer değiştirir.</li>
+  <li>Çevresindeki işaretler tamamsa açık sayıya dokun; kalan kareler bir kerede açılır.</li>
+  <li>Bir parmakla kaydır, iki parmakla yakınlaştır.</li>
+  <li>İlk dokunuş hep güvenlidir. Yarım kalan oyun kaydedilir.</li>
+</ul><div class="go"><button class="big" data-close>Kapat</button></div></dialog>
+
+<dialog id="dlgCustom"><h2>Özel harita</h2>
+  <label class="range">Genişlik<span id="cwv"></span><input type="range" id="cw" min="8" max="40"></label>
+  <label class="range">Yükseklik<span id="chv"></span><input type="range" id="ch" min="8" max="70"></label>
+  <label class="range">Mayın yoğunluğu<span id="cdv"></span><input type="range" id="cd" min="10" max="25"></label>
+  <p class="note" id="customNote"></p><div class="go"><button class="big" data-close>Tamam</button></div></dialog>
+
+<dialog id="dlgNew"><h2>Yeni haritaya geçilsin mi?</h2><p style="margin:0">Yarım kalan oyun silinir.</p><div class="go"><button class="big alt" data-close>Vazgeç</button><button class="big" id="confirmNew">Yeni harita</button></div></dialog>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
