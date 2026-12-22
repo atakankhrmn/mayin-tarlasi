@@ -121,7 +121,8 @@ function adopt(g) {
   G = g; NB = Engine.neighbours(g.w, g.h);
   num = g.mines ? count(g.mines) : null;
   fx.open = new Float64Array(g.w * g.h); fx.flag = new Float64Array(g.w * g.h); fx.until = 0;
-  cursor = -1; face(faceOf(g));
+  cursor = -1; face(faceOf(g), 1); tiles(faceOf(g), 1);
+  document.documentElement.dataset.face = faceOf(g);
 }
 const count = mines => Uint8Array.from(NB, a => a.reduce((s, j) => s + mines[j], 0));
 const pack = g => ({ ...g, mines: Array.from(g.mines).join(''), st: Array.from(g.st).join(''), ms: elapsed() });
@@ -298,14 +299,15 @@ const POP = 950; // Basılan mayının fırlama süresi (ms)
 const fx = { open: new Float64Array(0), flag: new Float64Array(0), until: 0 };
 const cam = { x: 0, y: 0, z: 34, vx: 0, vy: 0 };
 let W = 0, H = 0, dpr = 1, frame = 0, press = -1, cursor = -1;
-const LIGHT = { deep: '#12475c', tide: '#1b5a72', cover: '#3a9cc0', cover2: '#3494b8', seam: '#2880a2', edge: '#63b8d5', open: '#ffffff', shade: ['#fff', '#eef8fb', '#dff1f6', '#cfe9f1', '#c0e1ec', '#b1d9e7', '#a5d2e2', '#99cbdd', '#8dc4d8'],
-  grid: '#c7dde4', flagBg: '#f3da92', pole: '#14323d', flag: '#b01e68', mine: '#14323d', boom: '#e0306f', frameA: '#fff', frameB: '#14323d',
-  n: ['', '#1560b0', '#1a7338', '#c01f2a', '#5b2a91', '#8f4300', '#00686a', '#14323d', '#4c555a'] };
-const DARK = { deep: '#071a23', tide: '#123c4e', cover: '#27718d', cover2: '#236a85', seam: '#18536a', edge: '#3c8ba7', open: '#0c2029', shade: ['#0c2029', '#0f2731', '#112c38', '#13323f', '#153746', '#173c4d', '#194254', '#1b475b', '#1d4c62'],
-  grid: '#1c3946', flagBg: '#4a4228', pole: '#f4ecd2', flag: '#ff6fb2', mine: '#f4ecd2', boom: '#c2245f', frameA: '#cfe0e6', frameB: '#1f4351',
-  n: ['', '#79bdff', '#7fdc9d', '#ff8f8b', '#cdaaff', '#f5b36e', '#5fdcd5', '#eef6f8', '#b4c1c7'] };
-const media = matchMedia('(prefers-color-scheme:dark)');
-const palette = () => { const t = document.documentElement.dataset.theme; return (t ? t === 'dark' : media.matches) ? DARK : LIGHT; };
+/* Tahta, seçilen mayının malzemesinden yapılır. cover ve floor, dokular yüklenene kadar kullanılır. */
+const THEME = {
+  kolay:   { deep: '#15201c', cover: '#8a6a30', floor: '#24302a', line: '#a5854b', flag: '#ff5a45', glow: '255,178,74' },
+  orta:    { deep: '#0d1922', cover: '#5f7685', floor: '#1a2a36', line: '#7f99a8', flag: '#ff8a3c', glow: '255,150,70' },
+  zor:     { deep: '#1c0f0d', cover: '#8a3a30', floor: '#2b1712', line: '#a5694a', flag: '#ffd65a', glow: '255,120,50' },
+  uzman:   { deep: '#0f0b1a', cover: '#57506f', floor: '#171129', line: '#7a55b8', flag: '#ff6fd0', glow: '180,90,255' },
+  okyanus: { deep: '#061519', cover: '#4b6466', floor: '#0a2024', line: '#2f8f85', flag: '#ffb347', glow: '60,240,215' }
+};
+const DIGIT = ['', '#79bdff', '#7fdc9d', '#ff8f8b', '#cdaaff', '#f5b36e', '#5fdcd5', '#eef6f8', '#b4c1c7'];
 
 function resize() {
   const r = $('stage').getBoundingClientRect();
@@ -346,9 +348,16 @@ const draw = () => { if (!frame) frame = requestAnimationFrame(render); };
 
 function drawFlag(c, x, y, s, grow) {
   cx.save(); cx.translate(x + s / 2, y + s / 2); cx.scale(grow, grow);
-  cx.strokeStyle = c.pole; cx.lineWidth = Math.max(1.2, s * .08); cx.lineCap = 'round';
-  cx.beginPath(); cx.moveTo(-s * .17, -s * .29); cx.lineTo(-s * .17, s * .3); cx.stroke();
-  cx.fillStyle = c.flag; cx.beginPath(); cx.moveTo(-s * .14, -s * .3); cx.lineTo(s * .3, -s * .1); cx.lineTo(-s * .14, s * .1); cx.fill();
+  const cloth = () => { cx.beginPath(); cx.moveTo(-s * .16, -s * .31); cx.quadraticCurveTo(s * .02, -s * .36, s * .1, -s * .25); cx.quadraticCurveTo(s * .2, -s * .16, s * .33, -s * .2); cx.lineTo(s * .27, s * .06); cx.quadraticCurveTo(s * .16, s * .1, s * .06, s * .02); cx.quadraticCurveTo(-s * .03, -s * .05, -s * .16, s * .01); cx.closePath(); };
+  const pole = () => { cx.beginPath(); cx.moveTo(-s * .18, -s * .33); cx.lineTo(-s * .18, s * .32); cx.stroke(); };
+  cx.lineWidth = Math.max(1.2, s * .075); cx.lineCap = 'round';
+  cx.save(); cx.translate(s * .06, s * .07); cx.fillStyle = cx.strokeStyle = 'rgba(0,0,0,.42)'; pole(); cloth(); cx.fill(); cx.restore();
+  cx.strokeStyle = '#eef2f3'; pole();
+  cx.fillStyle = c.flag; cloth(); cx.fill();
+  if (s > 18) { // Kumaşın kıvrımı
+    cloth(); cx.clip(); cx.fillStyle = 'rgba(0,0,0,.2)'; cx.fillRect(s * .04, -s * .4, s * .1, s * .6);
+    cx.fillStyle = 'rgba(255,255,255,.25)'; cx.fillRect(-s * .16, -s * .4, s * .08, s * .6);
+  }
   cx.restore();
 }
 function drawMine(c, x, y, s, grow, col) {
@@ -368,7 +377,7 @@ function drawFace(c, x, y, z, size) {
 function render() {
   frame = 0;
   if (!G || $('game').hidden || !W) return;
-  const now = performance.now(), c = palette(), z = cam.z;
+  const now = performance.now(), look = faceOf(G), c = THEME[look], z = cam.z, sheet = tiles(look, z * dpr);
   if (cam.vx || cam.vy) {
     cam.x += cam.vx; cam.y += cam.vy; cam.vx *= .94; cam.vy *= .94;
     if (Math.hypot(cam.vx, cam.vy) < .15) cam.vx = cam.vy = 0;
@@ -377,54 +386,73 @@ function render() {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.fillStyle = c.deep; cx.fillRect(0, 0, W, H);
 
-  // Deniz haritalarındaki kenar cetveli: her karede bir açık, bir koyu.
+  // Kenar cetveli: her karede bir açık, bir koyu.
   const bw = G.w * z, bh = G.h * z, t = 5;
-  cx.fillStyle = c.frameA; cx.fillRect(cam.x - t - 2, cam.y - t - 2, bw + 2 * t + 4, bh + 2 * t + 4);
-  cx.fillStyle = c.frameB;
+  cx.fillStyle = c.line; cx.fillRect(cam.x - t - 2, cam.y - t - 2, bw + 2 * t + 4, bh + 2 * t + 4);
+  cx.fillStyle = c.deep;
   for (let i = 0; i < G.w; i += 2) { cx.fillRect(cam.x + i * z, cam.y - t - 1, z, t - 1); cx.fillRect(cam.x + i * z, cam.y + bh + 2, z, t - 1); }
   for (let i = 0; i < G.h; i += 2) { cx.fillRect(cam.x - t - 1, cam.y + i * z, t - 1, z); cx.fillRect(cam.x + bw + 2, cam.y + i * z, t - 1, z); }
-  cx.fillStyle = c.grid; cx.fillRect(cam.x, cam.y, bw, bh);
+  cx.fillRect(cam.x - 1, cam.y - 1, bw + 2, bh + 2);
 
   const x0 = Math.max(0, Math.floor(-cam.x / z)), x1 = Math.min(G.w - 1, Math.floor((W - cam.x) / z));
   const y0 = Math.max(0, Math.floor(-cam.y / z)), y1 = Math.min(G.h - 1, Math.floor((H - cam.y) / z));
   const near = press >= 0 && G.st[press] === OPEN && num && num[press] ? new Set(NB[press]) : null;
-  const hits = [], gap = z > 18 ? 1 : .5, lost = G.over === 'lost';
+  const hits = [], lost = G.over === 'lost';
   cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
   cx.font = `italic 750 ${z * .68}px "Sofia Sans Semi Condensed",-apple-system,sans-serif`;
 
+  // Kareler tam piksele oturur, aralarında ince çizgi kalmaz.
+  const px = v => Math.round(v * dpr) / dpr, unit = sheet ? sheet.width / 4 : 0;
+  const plate = (floor, xx, yy, x, y, w, h) => {
+    if (sheet) cx.drawImage(sheet, (xx & 3) * unit, ((yy & 3) + (floor ? 4 : 0)) * unit, unit, unit, x, y, w, h);
+    else { cx.fillStyle = floor ? c.floor : c.cover; cx.fillRect(x, y, w, h); }
+  };
+  const mineShown = i => lost && G.mines[i] && G.st[i] === COVER && now >= fx.open[i];
+  const raised = i => (G.st[i] === COVER || G.st[i] === FLAG) && !mineShown(i);
+  // Çukur kare: üstündeki ve solundaki levhaların gölgesi düşer.
+  const pit = (i, xx, yy, x, y, w, h) => {
+    plate(true, xx, yy, x, y, w, h);
+    if (z < 12) return;
+    if (yy && raised(i - G.w)) { cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(x, y, w, z * .16); cx.fillRect(x, y, w, z * .07); }
+    if (xx && raised(i - 1)) { cx.fillStyle = 'rgba(0,0,0,.24)'; cx.fillRect(x, y, z * .12, h); cx.fillRect(x, y, z * .05, h); }
+  };
+
   for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
-    const i = yy * G.w + xx, x = cam.x + xx * z, y = cam.y + yy * z, s = G.st[i];
-    const age = now - fx.open[i];
+    const i = yy * G.w + xx, x = px(cam.x + xx * z), y = px(cam.y + yy * z), w = px(cam.x + (xx + 1) * z) - x, h = px(cam.y + (yy + 1) * z) - y;
+    const s = G.st[i], age = now - fx.open[i];
     if (s === OPEN) {
       const v = num[i];
-      cx.fillStyle = c.shade[v]; cx.fillRect(x, y, z - gap, z - gap);
-      if (v && age > 40) { cx.fillStyle = c.n[v]; cx.fillText(v, x + z / 2 - z * .02, y + z * .735); }
+      pit(i, xx, yy, x, y, w, h);
+      if (v && age > 40) {
+        const tx = x + z / 2 - z * .02, ty = y + z * .735;
+        if (z > 14) { cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillText(v, tx + z * .03, ty + z * .045); }
+        cx.fillStyle = DIGIT[v]; cx.fillText(v, tx, ty);
+      }
       if (age < 180) {
-        const k = age < 0 ? 1 : 1 - age / 180, q = z * k;
-        cx.fillStyle = c.cover; cx.fillRect(x + (z - q) / 2, y + (z - q) / 2, q, q);
+        const k = age < 0 ? 1 : 1 - age / 180;
+        cx.globalAlpha = Math.min(1, k * 1.6); plate(false, xx, yy, x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); cx.globalAlpha = 1;
       }
       continue;
     }
     if (s === BOOM) {
-      cx.fillStyle = c.boom; cx.fillRect(x, y, z - gap, z - gap);
+      pit(i, xx, yy, x, y, w, h);
       hits.push([i, x, y]);
       continue;
     }
-    const shown = lost && G.mines[i] && age >= 0;
-    if (shown && s === COVER) {
-      cx.fillStyle = c.tide; cx.fillRect(x, y, z - gap, z - gap);
+    if (mineShown(i)) {
+      pit(i, xx, yy, x, y, w, h);
+      if (z > 12) { cx.fillStyle = 'rgba(0,0,0,.4)'; cx.beginPath(); cx.ellipse(x + z * .55, y + z * .62, z * .33, z * .28, 0, 0, 7); cx.fill(); }
       drawFace(c, x, y, z, z * 1.04 * Math.min(1, .3 + age / 200));
       continue;
     }
-    const down = !G.over && (i === press || (near && near.has(i) && s === COVER));
-    cx.fillStyle = c.seam; cx.fillRect(x, y, z, z);
-    cx.fillStyle = s === FLAG ? c.flagBg : down ? c.edge : (xx + yy) % 2 ? c.cover : c.cover2;
-    cx.fillRect(x, y, z - gap, z - gap);
-    if (s === COVER && !down && z > 16) { cx.fillStyle = c.edge; cx.fillRect(x, y, z - gap, Math.max(1, z * .055)); }
+    plate(false, xx, yy, x, y, w, h);
+    if (lost && s === COVER) { cx.fillStyle = 'rgba(0,0,0,.42)'; cx.fillRect(x, y, w, h); } // Mayınlar öne çıksın
+    if (!G.over && (i === press || (near && near.has(i) && s === COVER))) { cx.fillStyle = 'rgba(255,255,255,.24)'; cx.fillRect(x, y, w, h); }
     if (s === FLAG) {
+      cx.fillStyle = 'rgba(0,0,0,.26)'; cx.fillRect(x, y, w, h);
       drawFlag(c, x, y, z, 1 + .8 * Math.max(0, 1 - (now - fx.flag[i]) / 180));
       if (lost && !G.mines[i]) { // Yanlış işaret
-        cx.strokeStyle = c.pole; cx.lineWidth = Math.max(1.5, z * .08); cx.beginPath();
+        cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(1.5, z * .08); cx.beginPath();
         cx.moveTo(x + z * .2, y + z * .2); cx.lineTo(x + z * .8, y + z * .8); cx.moveTo(x + z * .8, y + z * .2); cx.lineTo(x + z * .2, y + z * .8); cx.stroke();
       }
     }
@@ -437,10 +465,18 @@ function render() {
     // Büyükken ekranın dışına taşmasın.
     const half = size / 2, X = x + z / 2, Y = y + z / 2, k = t < .6 ? 1 : 1 - (t - .6) / .4;
     const inX = Math.min(W - half - 4, Math.max(half + 4, X)), inY = Math.min(H - half - 4, Math.max(half + 4, Y));
+    // Patlama ışığı: önce geniş bir parlama, sonra karede kalan kor.
+    const glow = (gx, gy, rad, a) => {
+      const q = cx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      q.addColorStop(0, `rgba(255,240,210,${a})`); q.addColorStop(.3, `rgba(${c.glow},${a * .75})`); q.addColorStop(1, `rgba(${c.glow},0)`);
+      cx.fillStyle = q; cx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+    };
+    glow(X, Y, z * .95, .85);
+    if (t < 1) glow(X + (inX - X) * k, Y + (inY - Y) * k, big * (.5 + t * .6), .9 * (1 - t));
     drawFace(c, X + (inX - X) * k + shake - z / 2, Y + (inY - Y) * k - z / 2, z, size);
   }
   if (cursor >= 0) {
-    cx.strokeStyle = c.flag; cx.lineWidth = 3;
+    cx.strokeStyle = '#fff'; cx.lineWidth = 3;
     cx.strokeRect(cam.x + cursor % G.w * z + 1, cam.y + Math.floor(cursor / G.w) * z + 1, z - 3, z - 3);
   }
   if (now < fx.until || cam.vx || cam.vy) draw();
@@ -636,25 +672,28 @@ function faceOf(g) {
   return d < .15 ? 'kolay' : d < .18 ? 'orta' : d < .2 ? 'zor' : d < .22 ? 'uzman' : 'okyanus';
 }
 /* Tahta için küçültülmüş kopyalar: her adım yarı boy, böylece küçük karede de net kalır. */
-const faces = {};
-function face(k, px) {
-  if (!(k in faces)) {
-    faces[k] = null;
+const sprites = {};
+function sprite(src, tall) {
+  if (!(src in sprites)) {
+    sprites[src] = null;
     const img = new Image();
     img.onload = () => {
-      const list = []; let src = img;
+      const list = []; let from = img;
       for (let n = 384; n >= 24; n /= 2) {
-        const b = document.createElement('canvas'); b.width = b.height = n;
-        const q = b.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, n, n);
-        list.unshift(b); src = b;
+        const b = document.createElement('canvas'); b.width = n; b.height = n * tall;
+        const q = b.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(from, 0, 0, n, n * tall);
+        list.unshift(b); from = b;
       }
-      faces[k] = list; draw();
+      sprites[src] = list; draw();
     };
-    img.src = mineSrc(k);
+    img.src = src;
   }
-  const list = faces[k];
-  return list && (list.find(b => b.width >= px) || list[list.length - 1]);
+  return sprites[src];
 }
+const atLeast = (list, w) => list && (list.find(b => b.width >= w) || list[list.length - 1]);
+const face = (k, px) => atLeast(sprite(mineSrc(k), 1), px);
+// Üstte 4×4 kapalı levha, altta 4×4 zemin; yan yana gelince desen kesilmez.
+const tiles = (k, px) => atLeast(sprite(`kare-${k}.webp`, 2), px * 4 * .8);
 // Seçicide her mayının büyüklüğü ve derinliği [ölçek, y]
 const SPOT = { kolay: [.74, 36], orta: [.8, 42], zor: [.84, 50], uzman: [.86, 58], okyanus: [.92, 68], ozel: [.84, 48] };
 let shownMine = '';
@@ -695,8 +734,6 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clockOff(); saveNow(); restSound(); } else if (!$('game').hidden) clockOn();
 });
 addEventListener('pagehide', () => { clockOff(); saveNow(); });
-media.addEventListener('change', draw);
-const themeWatch = new MutationObserver(draw); themeWatch.observe(document.documentElement, { attributeFilter: ['data-theme'] });
 const stageWatch = new ResizeObserver(resize); stageWatch.observe($('stage'));
 if (document.fonts) document.fonts.load('italic 750 20px "Sofia Sans Semi Condensed"').then(draw, () => {});
 
